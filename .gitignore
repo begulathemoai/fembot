@@ -14,3 +14,4 @@ wheels/
 
 # IDE generated files
 *.code-workspace
+.vscode

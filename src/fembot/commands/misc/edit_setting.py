@@ -4,13 +4,13 @@ from ...utils import auth, globals
 
 
 @globals.tree.command(
-    name="edit-setting", description="Modifie les paramètres de fembot pour ce serveur."
+    name="edit-setting", description="Edits fembot's settings for this server."
 )
 @discord.app_commands.describe(
-    pc_category="La catégorie dans laquelle les salons persos doivent être créés. [choose]",
-    personal_channels_enabled="Si le système de salons persos devrait être activé. [0=N,1=Y,2=noop]",
-    no_ping_replies_enabled="Si fembot devrait répondre quand on l'appelle. [0=N,1=Y,2=noop]",
-    unprompted_replies_enabled="Si fembot peut répondre même sans qu'on l'appelle. [0=N,1=Y,2=noop]",
+    pc_category="The category in which personal channels should be created. [choose]",
+    personal_channels_enabled="Whether the personal channel system should be enabled. [0=N,1=Y,2=noop]",
+    no_ping_replies_enabled="Whether fembot should reply when you address it. [0=N,1=Y,2=noop]",
+    unprompted_replies_enabled="Whether fembot should reply to messages that don't address it. [0=N,1=Y,2=noop]",
     le_kirk="charlie krik",
 )
 @auth.auth(auth_level=auth.PermissionLevel.ADMIN)
@@ -27,48 +27,48 @@ async def edit_setting(
         globals.guilds[
             interaction.guild_id
         ].new_personal_channel_category_id = pc_category.id
-        out += "**OK** - Paramètre `pccategory` modifié pour ce serveur.\n"
-        out += f"=> la catégorie dans laquelle les salons persos sont créés a été définie à <#{pc_category.id}>.\n"
+        out += "**OK** - Setting `pccategory` modified for this server.\n"
+        out += f"=> the category in which personal channels will be created has been defined to <#{pc_category.id}>.\n"
     if personal_channels_enabled != 2:
         globals.guilds[interaction.guild_id].personal_channels_enabled = bool(
             personal_channels_enabled
         )
         out += (
-            "**OK** - Paramètre `personal_channels_enabled` modifié pour ce serveur.\n"
+            "**OK** - Setting `personal_channels_enabled` modified for this server.\n"
         )
         if bool(personal_channels_enabled):
-            out += "=> les commandes de création et de modification de salon personnel sont accessibles sur ce serveur\n"
+            out += "=> the personal channel creation and editing commands are now accessible on this server\n"
         else:
-            out += "=> les commandes de création et de modification de salon personnel ne sont plus accessibles sur ce serveur\n"
+            out += "=> the personal channel creation and editing commands are now inaccessible on this server\n"
     if no_ping_replies_enabled != 2:
         globals.guilds[interaction.guild_id].no_ping_replies_enabled = bool(
             no_ping_replies_enabled
         )
-        out += "**OK** - Paramètre `no_ping_replies_enabled` modifié pour ce serveur.\n"
+        out += "**OK** - Setting `no_ping_replies_enabled` modified for this server.\n"
         if bool(no_ping_replies_enabled):
-            out += "=> fembot répondra si on l'appelle ou le mentionne directement\n"
+            out += "=> fembot will reply if addressed directly\n"
         else:
-            out += "=> fembot ne répondra pas même si on l'appelle directement\n"
+            out += "=> fembot won't reply even when addressed directly\n"
     if unprompted_replies_enabled != 2:
         globals.guilds[interaction.guild_id].unprompted_no_ping_replies_enabled = bool(
             unprompted_replies_enabled
         )
         out += (
-            "**OK** - Paramètre `unprompted_replies_enabled` modifié pour ce serveur.\n"
+            "**OK** - Setting `unprompted_replies_enabled` modified for this server.\n"
         )
         if bool(unprompted_replies_enabled):
-            out += '=> fembot répondra de lui-même à certains messages (comme "kirk" ou "yuri")\n'
+            out += '=> fembot will reply to some messages by itself (like "kirk" or "yuri")\n'
         else:
-            out += "=> fembot ne répondra pas que si on l'appelle directement\n"
+            out += "=> fembot will only reply if you directly call it\n"
     if le_kirk != 2:
         globals.guilds[interaction.guild_id].enable_the_kirk = bool(le_kirk)
-        out += "**OK** - Paramètre `le_kirk` modifié pour ce serveur.\n"
+        out += "**OK** - Setting `le_kirk` modified for this server.\n"
         if bool(le_kirk):
-            out += '=> fembot répondra avec des copypastas à tout message contenant "kirk" et acceptera les commandes kirk.\n'
+            out += '=> fembot will reply with copypastas to all messages containing "kirk" and will accept kirk commands.\n'
         else:
-            out += '=> fembot ne répondra pas aux messages contenant "kirk" et n\'acceptera pas les commandes kirk.\n'
+            out += '=> fembot will not reply to messages containing "kirk" and won\'t accept kirk commands.\n'
     if out == "":
-        out = "**ERREUR** - Aucun paramètre n'a été modifié"
+        out = "**ERROR** - No setting was changed"
     else:
         globals.guilds[interaction.guild_id].update_storage()
 

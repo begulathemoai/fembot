@@ -1,9 +1,10 @@
 import discord
 
 from ...utils import exceptions, globals, storage
+from . import downloader
 
 
-class AttachmentDownloader:
+class AttachmentDownloader(downloader.Downloader):
     guild: discord.Guild
     attachment: discord.Attachment
 

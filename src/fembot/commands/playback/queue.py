@@ -3,10 +3,8 @@ import discord
 from ...utils import auth, downloaders, exceptions, globals, playback
 
 
-@globals.tree.command(
-    name="queue", description="Ajoute un fichier mp3/wav dans la file d'attente."
-)
-@discord.app_commands.describe(file="Le fichier à ajouter.")
+@globals.tree.command(name="queue", description="Adds an mp3/wav file to the queue.")
+@discord.app_commands.describe(file="The file to add.")
 @auth.auth()
 async def queue(
     interaction: discord.Interaction, file: discord.Attachment = None

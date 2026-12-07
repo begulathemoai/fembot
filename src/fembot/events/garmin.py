@@ -3,8 +3,10 @@ import datetime
 import time
 
 import discord
+import markovify
 
-from ..utils import auth, downloaders, exceptions, globals, playback, utils
+from ..utils import auth, downloaders, exceptions, globals, playback, utils, storage
+import contextlib
 
 
 async def kill(message: discord.Message, time: datetime.timedelta):
@@ -16,7 +18,7 @@ async def kill(message: discord.Message, time: datetime.timedelta):
                     await message.reply("i'm crine :sob:")
                     return False
                 elif message.reference.resolved.author.guild_permissions.administrator:
-                    await message.reply("Tié con toi")
+                    await message.reply("are you lwk stupid")
                     return False
                 else:
                     await message.reference.resolved.author.timeout(time)
@@ -29,7 +31,7 @@ async def kill(message: discord.Message, time: datetime.timedelta):
                     await message.reply("i'm crine :sob:")
                     return False
                 elif message.reference.cached_message.author.guild_permissions.administrator:
-                    await message.reply("Tié con toi")
+                    await message.reply("are you lwk stupid")
                     return False
                 else:
                     await message.reference.cached_message.author.timeout(time)
@@ -47,7 +49,7 @@ async def kill(message: discord.Message, time: datetime.timedelta):
                         await message.reply("i'm crine :sob:")
                         return False
                     elif msg.author.guild_permissions.administrator:
-                        await message.reply("Tié con toi")
+                        await message.reply("are you lwk stupid")
                         return False
 
                     else:
@@ -57,12 +59,12 @@ async def kill(message: discord.Message, time: datetime.timedelta):
                     await message.reply("who is this :sob:")
         else:
             await message.reply(
-                "cette réponse ne fait référence à aucun message (ballz ????) parce que `message.reference` vaut `"
+                "this reply doesn't reference a message (ballz ????) because `message.reference` is `"
                 + str(message.reference)
                 + "`"
             )
     else:
-        await message.reply("ce message n'est PAS une réponse")
+        await message.reply("this message is NOT a reply")
 
     return False
 
@@ -77,10 +79,10 @@ class GarminParser:
         token_added = 0
         out = ""
         while (
-            amount < 0 and self.current_token + token_added + 1 < len(self.token_list)
+            amount < 0 and self.current_token + token_added < len(self.token_list)
         ) or (
             token_added < amount
-            and self.current_token + token_added < len(self.token_list)
+            and self.current_token + token_added < len(self.token_list) - 1
         ):
             token_added += 1
             out += self.token_list[self.current_token + token_added] + " "
@@ -106,10 +108,11 @@ class GarminParser:
         self.token_list = message.content.split()
 
     async def process(self) -> None:
+        print("processing WHY")
         try:
-            if self.consume_token() != "ok":
+            if self.consume_token().lower() != "ok":
                 return
-            if self.consume_token() != "garmin":
+            if self.consume_token().lower() != "garmin":
                 return
             match self.consume_token():
                 case "edit-setting":
@@ -304,16 +307,16 @@ class GarminParser:
                     try:
                         id = int(self.consume_token())
                     except TypeError:
-                        await self.message.reply("Aucun id n'a pu être lu.")
+                        await self.message.reply("No ID could be read.")
                         return
                     if globals.guilds[self.message.guild.id].add_trusted(id):
                         await self.message.reply(
-                            f"L'utilisateur d'id `{id}` a été ajouté aux utilisateurs de confiance."
+                            f"The user with id `{id}` was added to the trusted users list."
                         )
                         return
                     else:
                         await self.message.reply(
-                            f"L'utilisateur d'id `{id}` est déjà un utilisateur de confiance."
+                            f"The user with id `{id}` is already a trusted user."
                         )
                         return
                 case "demake-trusted":
@@ -323,16 +326,16 @@ class GarminParser:
                     try:
                         id = int(self.consume_token())
                     except TypeError:
-                        await self.message.reply("Aucun id n'a pu être lu.")
+                        await self.message.reply("No ID could be read.")
                         return
                     if globals.guilds[self.message.guild.id].remove_trusted(id):
                         await self.message.reply(
-                            f"L'utilisateur d'id `{id}` a été ajouté aux utilisateurs de confiance."
+                            f"The user with id `{id}` was removed from the trusted users list."
                         )
                         return
                     else:
                         await self.message.reply(
-                            f"L'utilisateur d'id `{id}` n'est pas un utilisateur de confiance."
+                            f"The user with id `{id}` wasn't a trusted user."
                         )
                         return
                 case "help":
@@ -357,16 +360,7 @@ class GarminParser:
 `ok garmin unstfu`
     -> cancels the previous command
 `ok garmin triple dog death barrage`
-    -> mutes the user the og message is replying to for a minute
-**the following commands are all very temporary until i make something better:**
-`ok garmin debug-connect`
-    -> connects fembot to the same VC as you (you have to be in a vc of course)
-`ok garmin debug-load`
-    -> loads a file from the guild playback folder (no you don't have any way of knowing the file names so this is useless for you)
-`ok garmin debug-download`
-    -> downloads all attachments and adds them to the playlist. (they have to be mp3 or wav)
-`ok garmin debug-play <uid>`
-    -> plays the file of uid <uid>\n\n"""
+    -> mutes the user the og message is replying to for a minute\n\n"""
                     if user_perms >= auth.PermissionLevel.MOD:
                         out += """`MOD` commands :
 `ok garmin kill`

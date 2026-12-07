@@ -66,6 +66,14 @@ guild_id INTEGER NOT NULL
 );
 """)
     cursor.execute("""
+            CREATE TABLE IF NOT EXISTS corpuses (
+    user_id INTEGER NOT NULL,
+    channel_id INTEGER NOT NULL,
+    corpus VARCHAR(255),
+    PRIMARY KEY (user_id, channel_id)
+    );
+    """)
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS kirky_messages (
 uid INTEGER PRIMARY KEY AUTOINCREMENT,
 guild_id INTEGER NOT NULL,
@@ -123,10 +131,36 @@ user_id INTEGER NOT NULL
 
 # db storage part (scary)
 
+def add_or_update_corpus(user_id: int, channel_id: int, corpus: str):
+    cursor.execute(
+        """INSERT OR IGNORE INTO corpuses (user_id, channel_id) VALUES (?, ?)""",
+        (user_id, channel_id),
+    )
+    cursor.execute("""UPDATE corpuses SET corpus = ? WHERE user_id == ? AND channel_id == ?""",(corpus,user_id,channel_id))
+    db.commit()
+
+
+def get_corpuses(user_id: int) -> dict[int,str]:
+    """Returns a dict with format {channel_id:corpus}."""
+    cursor.execute(
+        """SELECT * FROM corpuses WHERE user_id == ?""",
+        (user_id,),
+    )
+
+    rows: list[sqlite3.Row] = cursor.fetchall()
+    out: dict[int, str] = {i["channel_id"]: i["corpus"] for i in rows}
+    return out
+
+def remove_corpus(user_id:int, channel_id: int) -> None:
+    cursor.execute(
+        """DELETE FROM corpuses WHERE channel_id == ? AND user_id == ?""",
+        (channel_id, user_id),
+    )
+    db.commit()
 
 def row_to_dict(row: sqlite3.Row):
     new_dict: dict = {}
-    for i in row.keys():  # noqa: SIM118 # kys ruff this time i'm right you can't just remove .keys()
+    for i in row.keys():  # kys ruff this time i'm right you can't just remove .keys()  # ruff: ignore[in-dict-keys]
         new_dict[i] = row[i]
     return new_dict
 

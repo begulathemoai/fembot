@@ -1,3 +1,3 @@
-from . import misc, playback
+from . import collchain, misc, playback
 
-__all__ = ("misc", "playback")
+__all__ = ("collchain", "misc", "playback")

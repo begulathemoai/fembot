@@ -1,96 +1,79 @@
-## i just copied shit from the v2
-## i mean it works (?)
+# i just copied shit from the v2
+# i mean it works (?)
 
+from datetime import timedelta
 import random
 import re
 import time
+from typing import Optional
 
 import discord
 
-from ..utils import auth, globals, utils
+from fembot.utils import auth, globals, utils
+
 from . import garmin
 
 feur_counter = 50
 jojo_counter = 250
 
 
-async def kill(message: discord.Message, admin: bool, time):
-    if message.author.guild_permissions.administrator or not admin:
-        if message.type == discord.MessageType.reply:
-            if message.reference != None:
-                if message.reference.resolved is discord.Message:
-                    if message.reference.resolved.author.id == globals.client.user.id:
-                        await message.reply("i'm crine :sob:")
-                        return False
-                    elif message.reference.resolved.author.guild_permissions.administrator:
-                        await message.reply("no")
-                        return False
-                    else:
-                        await message.reference.resolved.author.timeout(time)
-                        return True
-
-                elif message.reference.resolved is discord.DeletedReferencedMessage:
-                    await message.reply("The User Has Escaped")
-                elif message.reference.cached_message:
-                    if (
-                        message.reference.cached_message.author.id
-                        == globals.client.user.id
-                    ):
-                        await message.reply("i'm crine :sob:")
-                        return False
-                    elif message.reference.cached_message.author.guild_permissions.administrator:
-                        await message.reply("no")
-                        return False
-                    else:
-                        await message.reference.cached_message.author.timeout(time)
-                        return True
-                else:
-                    msg = None
-                    try:
-                        msg = await message.channel.fetch_message(
-                            message.reference.message_id
-                        )
-                    except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-                        msg = None
-                    if msg:
-                        if msg.author.id == globals.client.user.id:
-                            await message.reply("i'm crine :sob:")
-                            return False
-                        elif msg.author.guild_permissions.administrator:
-                            await message.reply("no")
-                            return False
-
-                        else:
-                            await msg.author.timeout(time)
-                            return True
-                    else:
-                        await message.reply("who is this :sob:")
-            else:
-                await message.reply(
-                    "this reply doesn't reference any message (ballz ????) because `message.reference` is `"
-                    + str(message.reference)
-                    + "`"
-                )
-        else:
-            await message.reply("this message is NOT a reply to another message")
-    else:
+async def kill(message: discord.Message, admin: bool, time: int) -> bool:
+    if type(message.author) is discord.User:
+        await message.reply("are you fr fr trying to kill someone in DMs ??????????????")
+        return False
+    if not (message.author.guild_permissions.administrator or not admin):
         await message.reply("random kid :sob:")
-    return False
+        return False
+    if message.type != discord.MessageType.reply:
+        await message.reply("this message is NOT a reply to another message")
+        return False
+
+    if message.reference is None:
+        await message.reply(
+            """this reply doesn't reference any message (ballz ????) \
+            because `message.reference` is `"""
+            + str(message.reference)
+            + "`"
+        )
+        return False
+
+    if (
+        type(message.reference.resolved) is discord.DeletedReferencedMessage
+        or message.reference.message_id is None
+    ):
+        await message.reply("The User Has Escaped")
+        return False
+    try:
+        msg = await message.channel.fetch_message(
+            message.reference.message_id,
+        )
+    except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        msg = None
+    if msg:
+        if globals.client.user and msg.author.id == globals.client.user.id:
+            await message.reply("i'm crine :sob:")
+            return False
+        elif msg.author.guild_permissions.administrator:
+            await message.reply("no")
+            return False
+
+        else:
+            await msg.author.timeout(timedelta(seconds=time))
+            return True
+    else:
+        await message.reply("who is this :sob:")
+        return False
 
 
 async def check_message(
-    message: discord.Message, *content, name: bool = True, or_answer: bool = True
+    message: discord.Message, *content: str, name: bool = True, or_answer: bool = True
 ) -> bool:
     check = True
     ct = message.content.lower()
-    if not globals.guilds[message.guild.id].no_ping_replies_enabled:
+    if (message.guild is None
+     or not globals.guilds[message.guild.id].no_ping_replies_enabled):
         return False
-    if (
-        not name
-        and not globals.guilds[message.guild.id].unprompted_no_ping_replies_enabled
-    ):
-        return False
-    if name and check:
+    if (name or not globals.guilds[message.guild.id].unprompted_no_ping_replies_enabled) and check:
         if or_answer:
             c2 = False
             if "fembot" in ct or f"<@{globals.client.user.id}>" in ct:
@@ -135,9 +118,10 @@ def regex_checker(p_input: str, rgx: list) -> bool:
 @globals.client.event
 async def on_message(message: discord.Message):
     global feur_counter, jojo_counter
-    if not globals.is_test_server(message.guild):
-        return
     if not globals.ready:
+        return
+    if message.guild == None: return
+    if not globals.is_test_server(message.guild.id):
         return
     if message.author == globals.client.user:
         return
@@ -146,7 +130,7 @@ async def on_message(message: discord.Message):
     ).value < auth.PermissionLevel.MEMBER.value:
         return
 
-    if message.content.startswith("ok garmin"):
+    if message.content.lower().startswith("ok garmin"):
         parser: garmin.GarminParser = garmin.GarminParser(message)
         await parser.process()
         del parser
@@ -174,23 +158,20 @@ async def on_message(message: discord.Message):
         and message.guild.id == 1083133673752231956
     ):
         await message.add_reaction(await message.guild.fetch_emoji(1496242945878397018))
-    if (
-        await check_message(message, ["buga:begu:begula:begulathemoai"], name=False)
-        and message.guild.id == 1083133673752231956
-    ):
-        await message.add_reaction(await message.guild.fetch_emoji(1280559079198167041))
+    if await check_message(message, ["buga:begu:begula:begulathemoai"], name=False):
+        await message.add_reaction(":moyai:")
     if regex_checker(
         message.content.lower(), globals.YOUTUBE_TRACKING_REGEXES
     ) and await check_message(message, "", name=False):
         await message.reply(
-            "sonion, the yt link you just sent contains tracking (everything behind the `si=` or `&si=`). i suggest you remove it or else everyone that clicks on that link will be connected to you.",
+            "the yt link you just sent contains tracking (everything behind the `si=` or `&si=`). i suggest you remove it or else you will DIE.",
             file=discord.File(globals.TRACKING_YT_CHART),
         )
     elif regex_checker(
         message.content.lower(), [globals.NWORD_REGEX, globals.NWORD_REGEX_BUT_FRENCH]
     ) and await check_message(message, "", name=False):
         await message.reply(
-            "BUGALERTE :bangbang::bangbang::bangbang::bangbang::bangbang::bangbang::bangbang::bangbang::bangbang::bangbang::bangbang:\n-# ||<@802854414300741633> ||\n-# https://cdn.discordapp.com/attachments/1347560244229832728/1407457407176675568/meme.gif"
+            "BUGALERT :bangbang::bangbang::bangbang::bangbang::bangbang::bangbang::bangbang::bangbang::bangbang::bangbang::bangbang:\n-# ||<@802854414300741633> ||\n-# https://cdn.discordapp.com/attachments/1347560244229832728/1407457407176675568/meme.gif"
         )
     elif await check_message(message, "is/good morning", name=False):
         await message.reply("it's afternoon")
@@ -207,6 +188,32 @@ async def on_message(message: discord.Message):
             await message.reply(result)
     elif await check_message(message, "i", "can't", "it", "anymore", name=False):
         await message.reply("IS THAT A MOTHERFUCKING CAMELLIA REFERENCE ?????")
+    elif await check_message(message, "any/hi:bonjour", name=False):
+        await message.reply("absolutely not go fuck yourself")
+    elif await check_message(message, "any/poland:pologne", name=False):
+        await message.reply("""UWAGA OBYWATELU! 市民请注意!
+
+⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣻⣿⣿⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ 
+⣿⣿⣿⣿⣿⣿⣿⣿⣿⡫⣿⣛⣿⣿⣿⣿⣿⣋⡿⡺⣿⢿⣿⣿⣿⣿⣿⣿⣿⣿ 
+⣿⣿⣿⣿⣿⣿⣷⣿⣯⣵⣾⣿⣿⣿⣿⣿⣿⣿⣶⠁⠈⣿⣿⣿⣿⣿⣿⣿⣿⣿ 
+⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣯⣿⣫⣽⢷⣩⡷⢟⣿⣿⣿⣿⣿⣿⣿ 
+⣿⣿⣿⣿⣿⣿⣷⣿⣿⣿⣿⣿⣿⢿⣿⣿⣓⣾⢿⠪⣶⠀⠠⠟⠟⢻⣿⣿⣿⣿ 
+⣿⣿⣿⣿⣿⣿⡷⢿⣿⣿⠿⠿⢿⢨⠣⢉⠁⠨⠈⠠⢪⢻⠇⠀⣴⢡⣿⣿⣿⣿ 
+⣿⣿⣿⣿⣿⣟⠷⣿⢮⡵⠈⢂⢠⣹⣴⢰⣞⣒⣡⣲⣇⠷⣯⠕⠺⣫⣿⣿⣿⣿ 
+⣿⣿⣿⣿⣿⣷⡽⣮⣽⣵⣻⣿⣷⣿⡿⡺⠿⣿⣯⣏⢐⢁⠲⠱⠾⣿⣿⣿⣿⣿ 
+⣿⣿⣿⣿⣿⣿⣿⣽⢫⣟⢿⣿⢛⣛⠻⠃⠁⣾⠿⠂⠀⠆⡌⠖⡘⢿⣿⣿⣿⣿ 
+⣿⣿⣿⣿⣿⣿⣿⣷⣿⢞⣮⠋⡸⠿⡏⠿⠅⠉⢀⣀⠨⠀⠐⠈⡿⠀⠻⣿⣿⣿ 
+⣿⣿⣿⣿⣿⣿⣿⣿⣿⣇⢻⡼⠇⣤⣄⣤⠤⠤⡟⡀⡀⡄⠀⣠⡿⠀⠀⠘⠻⣿ 
+⣿⣿⣿⣿⣿⣿⣿⣿⠿⠟⠋⢳⡂⢾⣷⣶⣾⡻⠉⠀⠁⢀⣴⣿⠃⠀⠀⠀⠀⠀ 
+⣿⣿⣿⠿⠛⠉⠉⠀⠀⠀⠀⠀⣦⣄⡉⠉⠀⠀⠀⢀⣴⣿⣿⠇⠀⠀⠀⠀⠀⠀ 
+⠟⠋⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣿⣿⠟⠀⠀⣶⣿⣿⣿⣿⠏⠀⠀⠀⠀⠀⠀⠀
+
+UWAGA OBYWATELU! 市民请注意!
+
+To jest dział śledczy partii Prawo i Sprawiedliwość . 您的 Internet 浏览器历史记录和活动引起了我们的注意。 TWOJA DZIAŁALNOŚĆ INTERNETOWA PRZYKUŁA NASZĄ UWAGĘ. 因此，您的个人资料中的 11115 ( -11115 Punktów Społecznych) 个社会积分将打折。 NIE WAŻ SIĘ ZROBIĆ TEGO PONOWNIE! 不要再这样做! Jeśli nie będziesz podlegał temu rozkazowi, więcej punktów społecznych ( -11115 Punktów Społecznych) zostanie usuniętych z twojego konta, skutkując zmniejszeniem twoich racji żywieniowych. (由人民供应部重新分配 PiS) Również zostaniesz wysłany do obozu w Autonomicznej Strefie Podlaskiej. 如果您毫不犹豫，更多的社会信用将从您的个人资料中打折，从而导致口粮供应减少。 您还将被送到新疆维吾尔自治区的再教育营。
+
+为党争光! Chwała PiS!""")
+
     elif await check_message(message, "attention", name=False):
         await message.reply("""⣿⣿⣿⣿⣿⠟⠋⠄⠄⠄⠄⠄⠄⠄⢁⠈⢻⢿⣿⣿⣿⣿⣿⣿⣿
 ⣿⣿⣿⣿⣿⠃⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠈⡀⠭⢿⣿⣿⣿⣿
@@ -283,25 +290,23 @@ This is the Central Intelligentsia of the Chinese Communist Party. 您的 Intern
             "hell naw",
             "idk",
             "yesn't",
-            "oui ?",
-            "non ?",
+            "yeah ?",
+            "no ?",
             "wtf",
-            "pnat aurait honte :wilted_rose:",
-            "je ne pense pas",
-            "sans doute",
-            "jsp moi",
-            "oui",
-            "non",
-            "oui",
-            "non",
-            "oui",
-            "non",
+            "pnat would be ashamed :wilted_rose:",
+            "i don't think so",
+            "maybe",
+            "idk vro",
+            "yes",
+            "no",
+            "yes",
+            "no",
+            "yes",
+            "no",
         ]
         await message.reply(random.choice(responses))
     elif await check_message(message, or_answer=False):
-        await message.reply(
-            "euuuuuh feur\n-# si tu veux une vraie réponse parle moi AVEC UN POINT D'INTERROGATION FDP"
-        )
+        await message.reply("what")
     elif await check_message(message, "endswith/quoi", name=False):
         await message.reply("feur")
     elif await check_message(message, "endswith/feur", name=False):
@@ -313,7 +318,7 @@ This is the Central Intelligentsia of the Chinese Communist Party. 您的 Intern
             "apagnan\n\nquoicoubeh quoicoubeh quoicoubeh quoicoubeh quoicoubeh quoicoubeh quoicoubeh coubeh coubeh"
         )
     elif feur_counter == 300 and await check_message(message, "", name=False):
-        await message.reply("feur")
+        await message.reply("g")
         feur_counter = 0
     elif jojo_counter == 300 and await check_message(message, "", name=False):
         await message.reply("IS THAT A MOTHERFUCKING JOJO REFERENCE ?")

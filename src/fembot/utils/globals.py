@@ -1,6 +1,5 @@
 import os
 import re
-from io import BufferedReader
 
 import discord
 import discord.app_commands
@@ -11,15 +10,15 @@ from . import guild_storage, logger
 # we load all env vars from the .env file
 dotenv.load_dotenv()
 
-TRIPLE_DOG_DEATH_BARRAGE: BufferedReader = open(  # noqa: SIM115
-    os.path.join(os.path.dirname(__file__), "../assets/tripledog.jpg"), "rb"
-)  # no
-"""A file stream to `/src/fembot/assets/tripledog.jpg`."""
+TRIPLE_DOG_DEATH_BARRAGE: str = os.path.join(os.path.dirname(__file__), "../assets/tripledog.jpg")
+"""`/src/fembot/assets/tripledog.jpg`."""
 
-TRACKING_YT_CHART: BufferedReader = open(  # noqa: SIM115
-    os.path.join(os.path.dirname(__file__), "../assets/trackingyt.jpg"), "rb"
-)  # no the second
-"""A file stream to `/src/fembot/assets/trackingyt.jpg`."""
+TRACKING_YT_CHART: str = os.path.join(os.path.dirname(__file__), "../assets/trackingyt.jpg")
+"""`/src/fembot/assets/trackingyt.jpg`."""
+
+NO_MENTION: discord.AllowedMentions = discord.AllowedMentions(
+    everyone=False, users=False, roles=False, replied_user=False
+)
 
 individual_song_size_limit: int = 10_000_000
 """The size limit that a single song should never cross"""

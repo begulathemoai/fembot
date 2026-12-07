@@ -51,6 +51,10 @@ class GuildStorage:
 
         self.guild = guild
         self.playback_manager = playback.playback_manager.PlaybackManager(guild)
+        self.personal_channel_manager = personal_channel_manager.PersonalChannelManager(
+            guild,
+        )
+        self.trusted_members = []
 
         if not storage.has_guild(guild.id):
             storage.add_guild(guild.id)
@@ -68,20 +72,6 @@ class GuildStorage:
                 )
             if "enable_the_kirk" in data:
                 self.enable_the_kirk = bool(data["enable_the_kirk"])
-            # # # you can't do async shit in the __init__ func........... i'll have to find a better way to do this
-            # if "everyone_star_role" in data:
-            #     everyone_id: int = 0
-            #     try:
-            #         everyone_id = int(data["everyone_star_role"])
-            #     except TypeError:
-            #         pass
-            #     if everyone_id != 0:
-            #         try:
-            #             self.everyone_star_role = await self.guild.fetch_role(
-            #                 everyone_id
-            #             )
-            #         except discord.NotFound:
-            #             pass
             self.aliases = storage.get_aliases(self.guild.id)
             self.trusted_members = storage.get_trusted(self.guild.id)
 

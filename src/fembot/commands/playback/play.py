@@ -3,9 +3,9 @@ import discord
 from ...utils import auth, globals
 
 
-@globals.tree.command(name="play", description="Joue une musique de la file d'attente.")
+@globals.tree.command(name="play", description="Plays a track from the queue.")
 @discord.app_commands.describe(
-    rank="La position dans la file d'attente de la musique à jouer."
+    rank="The position in the queue of the track you want to play."
 )
 @auth.auth()
 async def play(interaction: discord.Interaction, rank: int = 1) -> None:
@@ -13,7 +13,9 @@ async def play(interaction: discord.Interaction, rank: int = 1) -> None:
         interaction.user.voice == None
         or type(interaction.user.voice.channel) != discord.VoiceChannel
     ):
-        interaction.edit_original_response(content="Tu n'es pas dans un salon vocal.")
+        await interaction.edit_original_response(
+            content="You're not in a voice channel."
+        )
         return
     if (
         not globals.guilds[
@@ -25,7 +27,9 @@ async def play(interaction: discord.Interaction, rank: int = 1) -> None:
         await globals.guilds[interaction.guild_id].playback_manager.connect(
             interaction.user.voice.channel
         )
-        await interaction.edit_original_response(content="Connection au salon vocal...")
+        await interaction.edit_original_response(
+            content="Connecting to the voice channel..."
+        )
     elif (
         rank == 1
         and globals.guilds[
@@ -33,7 +37,7 @@ async def play(interaction: discord.Interaction, rank: int = 1) -> None:
         ].playback_manager.voice_client.is_paused()
     ):
         globals.guilds[interaction.guild_id].playback_manager.voice_client.resume()
-        await interaction.edit_original_response(content="Reprise de la musique...")
+        await interaction.edit_original_response(content="Resuming music...")
         return
     for i in globals.guilds[interaction.guild_id].playback_manager.playlist:
         if (
@@ -42,10 +46,10 @@ async def play(interaction: discord.Interaction, rank: int = 1) -> None:
         ):
             globals.guilds[interaction.guild_id].playback_manager.play(i)
             await interaction.edit_original_response(
-                content=f"Lancement de `{globals.guilds[interaction.guild_id].playback_manager.playlist[i].pretty_name}`..."
+                content=f"Now playing `{globals.guilds[interaction.guild_id].playback_manager.playlist[i].pretty_name}`..."
             )
             return
 
     await interaction.edit_original_response(
-        content=f"Il n'y a pas de musique au rang {rank}. Utilise `/queue` pour en rajouter !"
+        content=f"There's no track at rank {rank}. Use `/queue` to add one !"
     )
