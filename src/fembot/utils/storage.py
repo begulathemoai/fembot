@@ -194,7 +194,9 @@ def get_corpuses(user_id: int) -> dict[int, Corpus]:
             chain=i["corpus"],
             user_id=user_id,
             channel_id=i["channel_id"],
-            last_update=i["last_update"],
+            last_update=i["last_update"]
+            if i["last_update"] is not None
+            else 1420070401,
         )
         for i in rows
     }
