@@ -36,4 +36,4 @@ async def collchain(interaction: discord.Interaction, target: discord.Member|Non
             content=f"done collecting messages for <@{tgt.id}> in <#{ch.id}>. corpus length is {len(corpus)}.",
         )
     woaw = "\n".join(corpus)
-    storage.add_or_update_corpus(tgt.id, ch.id, woaw)
+    storage.add_or_update_corpus(storage.Corpus(woaw, tgt.id, ch.id))

@@ -1,14 +1,18 @@
+from dataclasses import dataclass
+
 import discord
 
 __all__ = ("PersonalChannelManager",)
 
-
+@dataclass
 class PersonalChannelManager:
     guild: discord.Guild
+    overwrite: discord.PermissionOverwrite
 
     new_personal_channel_category_id: int = 0
 
-    overwrite: discord.PermissionOverwrite = discord.PermissionOverwrite(
+    def __init__(self, guild: discord.Guild) -> None:
+        self.overwrite = discord.PermissionOverwrite(
         read_messages=True,
         manage_channels=True,
         manage_permissions=True,
@@ -35,6 +39,4 @@ class PersonalChannelManager:
         use_application_commands=True,
         use_embedded_activities=True,
     )
-
-    def __init__(self, guild: discord.Guild) -> None:
         self.guild = guild

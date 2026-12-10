@@ -1,6 +1,7 @@
 import discord
 
-from ...utils import exceptions, globals, storage
+from fembot.utils import exceptions, globals, storage
+
 from . import downloader
 
 
@@ -14,11 +15,12 @@ class AttachmentDownloader(downloader.Downloader):
 
     async def download(self) -> str:
         if self.attachment.size > globals.individual_song_size_limit:
+            msg = f"The file was of size {self.attachment.size} while the maximum for this instance of fembot is {globals.individual_song_size_limit}."
             raise exceptions.FileTooBigError(
-                f"The file was of size {self.attachment.size} while the maximum for this instance of fembot is {globals.individual_song_size_limit}."
+                msg,
             )
         filename = globals.guilds[self.guild.id].playback_manager.gen_and_reserve_uid()
         await self.attachment.save(
-            storage.get_playback_storage_path(self.guild.id) + "/" + filename
+            storage.get_playback_storage_path(self.guild.id) + "/" + filename,
         )
         return filename

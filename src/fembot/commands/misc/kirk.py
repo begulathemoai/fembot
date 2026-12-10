@@ -1,12 +1,17 @@
 import discord
 
-from ...utils import auth, globals, storage, utils
+from fembot.utils import auth, globals, storage, utils
 
 
 @globals.tree.command(name="kirk", description="le kirk")
 @discord.app_commands.describe(text="kirky message")
 @auth.auth(auth_level=auth.PermissionLevel.TRUSTED_MEMBER)
 async def kirk(interaction: discord.Interaction, text: str) -> None:
+    if interaction.guild_id is None:
+        await interaction.edit_original_response(
+            content="Cannot access guild settings."
+        )
+        return
     if not globals.guilds[interaction.guild_id].enable_the_kirk:
         await interaction.edit_original_response(
             content="kirky messages are disabled on this server :wilted_rose:"

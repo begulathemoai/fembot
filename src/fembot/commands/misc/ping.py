@@ -1,6 +1,6 @@
 import discord
 
-from ...utils import auth, globals
+from fembot.utils import auth, globals
 
 
 @globals.tree.command(name="ping")

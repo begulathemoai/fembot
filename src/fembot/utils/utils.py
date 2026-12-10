@@ -5,11 +5,9 @@ import re
 def make_x_chars_long(p_input: str, x: int, ellipses: bool = True) -> str:
     if len(p_input) < x:
         return p_input
-    else:
-        if ellipses:
-            return p_input[0 : x - 2] + "..."
-        else:
-            return p_input[0 : x + 1]
+    if ellipses:
+        return p_input[0 : x - 2] + "..."
+    return p_input[0 : x + 1]
 
 
 def regex_checker(p_input: str, rgx: list) -> bool:
@@ -17,7 +15,6 @@ def regex_checker(p_input: str, rgx: list) -> bool:
     for i in rgx:
         if re.search(i, p_input) is not None:
             check = True
-    print("check")
     return check
 
 

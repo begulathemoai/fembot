@@ -1,4 +1,5 @@
 import functools
+from collections.abc import Callable
 from enum import Enum
 from typing import Any
 
@@ -8,103 +9,115 @@ from . import globals
 
 
 class PermissionLevel(Enum):
+    """Quantifies the level of member's permissions."""
+
     BOT_BANNED = -10
+    """Member was banned from using the bot on all servers."""
     SERVER_BANNED = -5
+    """Member was banned from using the bot on the current server."""
     MEMBER = 0
+    """Default member perms."""
     TRUSTED_MEMBER = 5
+    """Member with extra perms."""
     MOD = 10
+    """Member has the manage messages permission."""
     ADMIN = 15
+    """Member is a server admin."""
     SERVER_OWNER = 20
+    """Member owns the current server."""
     BOT_OWNER = 25
+    """Member owns the current fembot instance."""
+
+    def __hash__(self) -> int:
+        return self.value
 
     def __eq__(self, __value: object, /) -> bool:
         if type(__value) is PermissionLevel:
             return self.value == __value.value
-        elif type(__value) is int:
+        if type(__value) is int:
             return self.value == __value
-        else:
-            raise TypeError(
-                f"PermissionLevel can't be compared with {type(__value).__name__}"
-            )
+        msg = f"PermissionLevel can't be compared with {type(__value).__name__}"
+        raise TypeError(
+            msg,
+        )
 
     def __gt__(self, __value: object, /) -> bool:
         if type(__value) is PermissionLevel:
             return self.value > __value.value
-        elif type(__value) is int:
+        if type(__value) is int:
             return self.value > __value
-        else:
-            raise TypeError(
-                f"PermissionLevel can't be compared with {type(__value).__name__}"
-            )
+        msg = f"PermissionLevel can't be compared with {type(__value).__name__}"
+        raise TypeError(
+            msg,
+        )
 
     def __ge__(self, __value: object, /) -> bool:
         if type(__value) is PermissionLevel:
             return self.value >= __value.value
-        elif type(__value) is int:
+        if type(__value) is int:
             return self.value >= __value
-        else:
-            raise TypeError(
-                f"PermissionLevel can't be compared with {type(__value).__name__}"
-            )
+        msg = f"PermissionLevel can't be compared with {type(__value).__name__}"
+        raise TypeError(
+            msg,
+        )
 
     def __le__(self, __value: object, /) -> bool:
         if type(__value) is PermissionLevel:
             return self.value <= __value.value
-        elif type(__value) is int:
+        if type(__value) is int:
             return self.value <= __value
-        else:
-            raise TypeError(
-                f"PermissionLevel can't be compared with {type(__value).__name__}"
-            )
+        msg = f"PermissionLevel can't be compared with {type(__value).__name__}"
+        raise TypeError(
+            msg,
+        )
 
     def __lt__(self, __value: object, /) -> bool:
         if type(__value) is PermissionLevel:
             return self.value < __value.value
-        elif type(__value) is int:
+        if type(__value) is int:
             return self.value < __value
-        else:
-            raise TypeError(
-                f"PermissionLevel can't be compared with {type(__value).__name__}"
-            )
+        msg = f"PermissionLevel can't be compared with {type(__value).__name__}"
+        raise TypeError(
+            msg,
+        )
 
 
 async def get_highest_permission(
-    member: discord.Member | discord.User, guild: discord.Guild
+    member: discord.Member | discord.User, guild: discord.Guild,
 ) -> PermissionLevel:
     if member.id == globals.owner_id:
         return PermissionLevel.BOT_OWNER
-    elif member.id == guild.owner_id:
+    if member.id == guild.owner_id:
         return PermissionLevel.SERVER_OWNER
-    elif (
-        type(member) is discord.Member
-        and member.guild_permissions.administrator
+    if (
+        (type(member) is discord.Member
+        and member.guild_permissions.administrator)
         or (
             type(member) is discord.User
             and (await guild.fetch_member(member.id)).guild_permissions.administrator
         )
     ):
         return PermissionLevel.ADMIN
-    elif (
-        type(member) is discord.Member
-        and member.guild_permissions.manage_messages
+    if (
+        (type(member) is discord.Member
+        and member.guild_permissions.manage_messages)
         or (
             type(member) is discord.User
             and (await guild.fetch_member(member.id)).guild_permissions.manage_messages
         )
     ):
         return PermissionLevel.MOD
-    elif member.id in globals.bot_banned_users:
+    if member.id in globals.bot_banned_users:
         return PermissionLevel.BOT_BANNED
-    elif member.id in globals.guilds[guild.id].trusted_members:
+    if member.id in globals.guilds[guild.id].trusted_members:
         return PermissionLevel.TRUSTED_MEMBER
-    else:
-        return PermissionLevel.MEMBER
+    return PermissionLevel.MEMBER
 
 
 def auth(
-    auth_level: PermissionLevel = PermissionLevel.MEMBER, ephemeral: bool | None = None
-):
-    def actual_decorator(func):
+    auth_level: PermissionLevel = PermissionLevel.MEMBER, ephemeral: bool | None = None,
+) -> Callable:
+    def actual_decorator(func:Callable) -> Callable:
         @functools.wraps(func)
         async def wrapper(*args: Any, **kwargs: Any):
             interaction: discord.Interaction
@@ -117,8 +130,9 @@ def auth(
             elif len(args) > 0 and type(args[0]) is discord.Interaction:
                 interaction = args[0]
             else:
+                msg = 'a Discord Interaction should be given either as the first argument, or as a keyword argument named "interaction".'
                 raise TypeError(
-                    'a Discord Interaction should be given either as the first argument, or as a keyword argument named "interaction".'
+                    msg,
                 )
 
             if not globals.is_guild_allowed(interaction.guild_id):
@@ -129,7 +143,7 @@ def auth(
                 return True
 
             user_level: PermissionLevel = await get_highest_permission(
-                interaction.user, interaction.guild
+                interaction.user, interaction.guild,
             )
             if user_level == PermissionLevel.BOT_BANNED:
                 await interaction.response.send_message(
@@ -137,19 +151,19 @@ def auth(
                     ephemeral=True,
                 )
                 return True
-            elif user_level == PermissionLevel.SERVER_BANNED:
+            if user_level == PermissionLevel.SERVER_BANNED:
                 await interaction.response.send_message(
                     "this server removed your access to fembot. get in touch with the owner if you think something's wrong.",
                     ephemeral=True,
                 )
                 return True
-            elif user_level.value < auth_level.value:
+            if user_level.value < auth_level.value:
                 await interaction.response.send_message(
                     f"you don't have the necessary permissions to run this command. minimum permissions : {auth_level.name}; your permissions : {user_level.name}",
                     ephemeral=True,
                 )
                 return True
-            elif not globals.ready:
+            if not globals.ready:
                 await interaction.response.send_message(
                     "fembot is still starting, please wait...",
                     ephemeral=True,
@@ -168,7 +182,7 @@ def auth(
                 actual_ephemeral = kwargs["ephemeral"]
 
             await interaction.response.send_message(
-                "Command authenticated...", ephemeral=actual_ephemeral
+                "Command authenticated...", ephemeral=actual_ephemeral,
             )
 
             try:

@@ -1,6 +1,6 @@
 import discord
 
-from ...utils import auth, globals, logger, storage
+from fembot.utils import auth, globals, storage
 
 
 @globals.tree.command(name="delchain", description="removes a particular chain from your corpus")
@@ -13,7 +13,7 @@ async def delchain(
     channel: discord.TextChannel,
 ) -> None:
     if channel.id in storage.get_corpuses(interaction.user.id):
-        storage.remove_corpus(channel_id=channel.id,user_id=interaction.user.id)
+        storage.remove_corpus(channel_id=channel.id, user_id=interaction.user.id)
         await interaction.edit_original_response(
             content=f"<#{channel.id}> has been removed from your corpus",
         )

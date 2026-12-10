@@ -1,6 +1,9 @@
-import discord, enum, markovify
+import enum
 
-from ...utils import auth, globals, logger, storage
+import discord
+import markovify
+
+from fembot.utils import auth, globals, storage
 
 
 class Restriction(enum.Enum):
@@ -40,14 +43,14 @@ async def mimic(
         if (restriction.name == "id" and id is not None and str(cid) in id) or (
             restriction.name == "channel" and cid == interaction.channel_id
         ):
-            fc.append(markovify.NewlineText(corp))
+            fc.append(markovify.NewlineText(corp.chain))
         elif restriction.name == "server" and interaction.guild is not None:
             g = interaction.guild
             for ic in g.channels:
                 if ic.id == cid:
-                    fc.append(markovify.NewlineText(corp))  # ruff: ignore[manual-list-comprehension]
+                    fc.append(markovify.NewlineText(corp.chain))  # ruff: ignore[manual-list-comprehension]
         elif restriction.name == "all":
-            fc.append(markovify.NewlineText(corp))
+            fc.append(markovify.NewlineText(corp.chain))
     if len(fc) == 0:
         await interaction.edit_original_response(
             content="please collect some chains first and/or reduce your restriction level"

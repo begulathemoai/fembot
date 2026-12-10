@@ -1,72 +1,44 @@
 # contrary to v2, i'm going to separate the logic for message responses from the logic for garmin commands
-import datetime
+import datetime as dt
 import time
 
 import discord
-import markovify
 
-from ..utils import auth, downloaders, exceptions, globals, playback, utils, storage
-import contextlib
+from fembot.utils import auth, globals, utils
 
 
-async def kill(message: discord.Message, time: datetime.timedelta):
+async def kill(message: discord.Message, time: dt.timedelta) -> bool:
     """ok garmin...... kill this man :sad:"""
-    if message.type == discord.MessageType.reply:
-        if message.reference != None:
-            if message.reference.resolved is discord.Message:
-                if message.reference.resolved.author.id == globals.client.user.id:
-                    await message.reply("i'm crine :sob:")
-                    return False
-                elif message.reference.resolved.author.guild_permissions.administrator:
-                    await message.reply("are you lwk stupid")
-                    return False
-                else:
-                    await message.reference.resolved.author.timeout(time)
-                    return True
 
-            elif message.reference.resolved is discord.DeletedReferencedMessage:
-                await message.reply("The User Has Escaped")
-            elif message.reference.cached_message:
-                if message.reference.cached_message.author.id == globals.client.user.id:
-                    await message.reply("i'm crine :sob:")
-                    return False
-                elif message.reference.cached_message.author.guild_permissions.administrator:
-                    await message.reply("are you lwk stupid")
-                    return False
-                else:
-                    await message.reference.cached_message.author.timeout(time)
-                    return True
-            else:
-                msg = None
-                try:
-                    msg = await message.channel.fetch_message(
-                        message.reference.message_id
-                    )
-                except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-                    msg = None
-                if msg:
-                    if msg.author.id == globals.client.user.id:
-                        await message.reply("i'm crine :sob:")
-                        return False
-                    elif msg.author.guild_permissions.administrator:
-                        await message.reply("are you lwk stupid")
-                        return False
+    if message.type != discord.MessageType.reply:
+        await message.reply("this message is NOT a reply\nyour execution date is : tomorrow")
+        return False
+    if message.reference is None:
+        await message.reply("this reply doesn't reference a message (ballz ????)")
+        return False
+    if (type(message.author) is discord.User):
+        await message.reply("the user has escaped")
+        return False
+    resolved = message.reference.resolved
+    if type(resolved) is not discord.Message:
+        await message.reply("the user has escaped")
+        return False
+    if globals.client.user is None:
+        await message.reply("# HOW")
+        return False
+    if type(resolved.author) is not discord.Member:
+        await message.reply("# WHY")
+        return False
 
-                    else:
-                        await msg.author.timeout(time)
-                        return True
-                else:
-                    await message.reply("who is this :sob:")
-        else:
-            await message.reply(
-                "this reply doesn't reference a message (ballz ????) because `message.reference` is `"
-                + str(message.reference)
-                + "`"
-            )
-    else:
-        await message.reply("this message is NOT a reply")
+    if resolved.author.id == globals.client.user.id:
+        await message.reply("i'm crine :sob:")
+        return False
+    if resolved.author.guild_permissions.administrator:
+        await message.reply("are you lwk stupid")
+        return False
 
-    return False
+    await resolved.author.timeout(time)
+    return True
 
 
 class GarminParser:
@@ -92,6 +64,8 @@ class GarminParser:
         return out.strip()
 
     async def check_perms(self, perms: auth.PermissionLevel) -> bool:
+        if self.message.guild is None:
+            return False
         user_perms: auth.PermissionLevel = await auth.get_highest_permission(
             self.message.author, self.message.guild
         )
@@ -109,26 +83,20 @@ class GarminParser:
 
     async def process(self) -> None:
         print("processing WHY")
+        if self.message.guild is not discord.Guild:
+            await self.message.reply(
+                "HOW"
+            )
         try:
             if self.consume_token().lower() != "ok":
                 return
             if self.consume_token().lower() != "garmin":
                 return
             match self.consume_token():
-                case "edit-setting":
-                    if not await self.check_perms(auth.PermissionLevel.ADMIN):
-                        return
-                    await self.message.reply(content="coming")
-                    return
-                case "say":
-                    if not await self.check_perms(auth.PermissionLevel.MEMBER):
-                        return
-                    await self.message.reply(content=self.consume_token(-1))
-                    return
                 case "kill":
                     if not await self.check_perms(auth.PermissionLevel.MOD):
                         return
-                    if await kill(self.message, datetime.timedelta(hours=1)):
+                    if await kill(self.message, dt.timedelta(hours=1)):
                         await self.message.reply(
                             "sending in firing squad....... user has been timed out for an hour."
                         )
@@ -138,7 +106,7 @@ class GarminParser:
                         return
                     if not await self.check_perms(auth.PermissionLevel.TRUSTED_MEMBER):
                         return
-                    if await kill(self.message, datetime.timedelta(minutes=1)):
+                    if await kill(self.message, dt.timedelta(minutes=1)):
                         await self.message.reply(
                             "... timed out user for a minute.",
                             file=discord.File(globals.TRIPLE_DOG_DEATH_BARRAGE),
@@ -146,7 +114,7 @@ class GarminParser:
                 case "stfu":
                     if not await self.check_perms(auth.PermissionLevel.TRUSTED_MEMBER):
                         return
-                    globals.guilds[self.message.guild.id].stfu_timestamp = (
+                    globals.guilds[self.message.guild.id].stfu_timestamp = int(
                         time.time() + 60 * 60
                     )
                     await self.message.reply(
@@ -206,100 +174,6 @@ class GarminParser:
                     else:
                         await self.message.reply("this alias does not exist")
                         return
-                case "debug-connect":
-                    if not await self.check_perms(auth.PermissionLevel.TRUSTED_MEMBER):
-                        return
-                    voice_channel = None
-                    try:
-                        voice_channel = (
-                            await self.message.author.fetch_voice()
-                        ).channel
-                    except discord.NotFound:
-                        await self.message.reply("you are not in a vc")
-                        return
-                    if type(voice_channel) is not discord.VoiceChannel:
-                        await self.message.reply(
-                            "you are not in a vc (stages don't count)"
-                        )
-                        return
-                    await globals.guilds[
-                        self.message.guild.id
-                    ].playback_manager.connect(voice_channel)
-                    await self.message.reply("connected")
-                    return
-                case "debug-play":
-                    if not await self.check_perms(auth.PermissionLevel.TRUSTED_MEMBER):
-                        return
-                    uid = self.consume_token()
-                    if not globals.guilds[
-                        self.message.guild.id
-                    ].playback_manager.is_ready_for_playback():
-                        await self.message.reply("fembot is not connected to any vc")
-                        return
-                    globals.guilds[self.message.guild.id].playback_manager.play(uid)
-                    await self.message.reply(
-                        "now playing uid `"
-                        + uid
-                        + f"` ({
-                            globals.guilds[self.message.guild.id]
-                            .playback_manager.playlist[uid]
-                            .filename
-                        })"
-                    )
-                    return
-                case "debug-load":
-                    if not await self.check_perms(auth.PermissionLevel.TRUSTED_MEMBER):
-                        return
-                    filename = self.consume_token(-1)
-
-                    uid = globals.guilds[
-                        self.message.guild.id
-                    ].playback_manager.prepare(filename)
-                    await self.message.reply(
-                        "loaded " + filename + " as uid `" + uid + "`"
-                    )
-                    return
-                case "debug-download":
-                    if not await self.check_perms(auth.PermissionLevel.TRUSTED_MEMBER):
-                        return
-                    if len(self.message.attachments) == 0:
-                        await self.message.reply(
-                            "you have to attach an mp3 or wav file"
-                        )
-                        return
-                    out = ""
-                    for i in self.message.attachments:
-                        if i.content_type not in [
-                            "audio/mpeg",
-                            "audio/mp3",
-                            "audio/wav",
-                            "audio/x-wav",
-                            "audio/mpeg3",
-                        ]:
-                            out += f"Invalid file format. {i.content_type} is not supported by fembot.\n"
-                        else:
-                            downloader = downloaders.attachment.AttachmentDownloader(
-                                self.message.guild, i
-                            )
-                            uid: str = ""
-                            try:
-                                uid = await downloader.download()
-                            except exceptions.FileTooBigError:
-                                out += "The file was too big.\n"
-                            else:
-                                globals.guilds[
-                                    self.message.guild.id
-                                ].playback_manager.prepare(
-                                    uid,
-                                    i.filename,
-                                    playback.playback_manager_song.SourceType.ATTACHMENT,
-                                    i,
-                                    "",
-                                    uid,
-                                )
-                                out += f"File downloaded as uid `{uid}`.\n"
-                    await self.message.reply(out)
-                    return
                 case "make-trusted":
                     if not await self.check_perms(auth.PermissionLevel.MOD):
                         return
@@ -349,8 +223,6 @@ class GarminParser:
                         out += "You Are Banned From Fembot."
                     if user_perms >= auth.PermissionLevel.MEMBER:
                         out += """`MEMBER` commands :
-`ok garmin say <thing>`
-    -> makes fembot say <thing>
 `ok garmin HELP`
     -> displays this message\n\n"""
                     if user_perms >= auth.PermissionLevel.TRUSTED_MEMBER:
