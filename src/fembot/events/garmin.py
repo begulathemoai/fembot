@@ -83,10 +83,11 @@ class GarminParser:
 
     async def process(self) -> None:
         print("processing WHY")
-        if self.message.guild is not discord.Guild:
+        if type(self.message.guild) is not discord.Guild:
             await self.message.reply(
                 "HOW"
             )
+            return
         try:
             if self.consume_token().lower() != "ok":
                 return
@@ -249,10 +250,7 @@ class GarminParser:
     -> removes the user of id <id> from the list of trusted members.\n\n"""
                     if user_perms >= auth.PermissionLevel.ADMIN:
                         out += """`ADMIN` commands :
-`ok garmin list-settings`
-    -> shows the available server settings and their values
-`ok garmin edit-setting <setting> <new-value>`
-    -> edits the server setting <setting> and sets it to <new-value>\n\n"""
+yeah this list is kinda empty for now\n\n"""
 
                     await self.message.reply(content=out)
                     return
