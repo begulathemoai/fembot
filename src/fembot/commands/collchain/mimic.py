@@ -53,7 +53,7 @@ async def mimic(
             fc.append(markovify.NewlineText(corp.chain))
     if len(fc) == 0:
         await interaction.edit_original_response(
-            content="please collect some chains first and/or reduce your restriction level"
+            content="please collect some chains first and/or reduce your restriction level",
         )
         return
     model = markovify.combine(fc)
@@ -72,5 +72,5 @@ async def mimic(
             description=outie,
         )
         await interaction.edit_original_response(
-            content="", embed=embed, allowed_mentions=globals.NO_MENTION
+            content="", embed=embed, allowed_mentions=globals.NO_MENTION,
         )
